@@ -1,0 +1,30 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: psl_intelligence
+      POSTGRES_USER: psl
+      POSTGRES_PASSWORD: psl_dev_password
+    volumes: [psl_db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U psl -d psl_intelligence"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://psl:psl_dev_password@db:5432/psl_intelligence
+      SPORTMONKS_API_TOKEN: ${SPORTMONKS_API_TOKEN:-}
+    ports: ["8000:8000"]
+    depends_on:
+      db:
+        condition: service_healthy
+  web:
+    build: ./web
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+    ports: ["3000:3000"]
+    depends_on: [api]
+volumes:
+  psl_db:
